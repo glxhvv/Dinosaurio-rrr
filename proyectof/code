@@ -1,0 +1,144 @@
+import pygame 
+import time
+from random import randint
+pygame.init()
+
+mw = pygame.display.set_mode((850, 500)) 
+back = (255, 255, 255)
+mw.fill(back)
+clock = pygame.time.Clock()
+new_color = False
+game_over = False
+blanco = (255, 255, 255)      
+
+class Area():
+    def __init__(self, x=0, y=0, width=10, height=10, color=None):
+        self.rect = pygame.Rect(x, y, width, height)
+        self.fill_color = back
+        if color:
+            self.fill_color = new_color
+    def color(self, new_color):
+        self.fill_color  = new_color
+    def fill(self):
+        pygame.draw.rect(mw, self.fill_color, self.rect)
+    def collidepoint(self, x, y):
+        return self.rect.collidepoint(x, y)
+    def colliderect(self, rect):
+        return self.rect.colliderect(rect)
+    
+
+class Picture(Area):
+    def __init__(self, filename, x=0, y=0, width=10, height=10):
+        Area.__init__(self, x=x, y=y, width=width, height=height, color=None)
+        self.image = pygame.image.load(filename)
+        self.image = pygame.transform.scale(self.image, (width, height))
+
+    def draw(self):
+        mw.blit(self.image, (self.rect.x, self.rect.y))   
+def salto(velocidad_y, saltando):
+
+    if not saltando:
+        velocidad_y = -20
+        saltando = True
+
+    return velocidad_y, saltando
+
+#fondo = pygame.image.load('fondo.png')
+#fondo = pygame.transform.scale(fondo, (850,500))
+start_time = time.time()
+
+font = pygame.font.SysFont('Arial', 30)
+
+
+dino_x = 2   
+dino_y = 380
+dinosaurio = Picture( 'dinosaurio.png', dino_x, dino_y, 100, 100 )
+velocidad_y = 0
+gravedad = 1
+saltando = False
+GAP = 500
+VARIACION = 500
+
+cactuses = []
+for i in range(4):
+    cactus = Picture(
+        'cactus.png', 
+        1000 + i * 500, 
+        430, 
+        40, 
+        60
+    )
+    cactuses.append(cactus)
+
+birds = []
+for i in range(4):
+    bird = Picture(
+        'bird.png',
+        6000 ,
+        320, 
+        50, 
+        50
+    )
+    birds.append(bird)
+
+suelo_y = 400     
+
+marco = pygame.Rect(-50, 0, 1, 500)
+
+suelo = pygame.Rect(1, 400, 300, 1)
+
+while not game_over:
+    cur_time = time.time() - start_time
+    puntaje = int(cur_time * 11.5)
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            game_over = True
+        if event.type == pygame.KEYDOWN:
+              if event.key == pygame.K_SPACE:
+                velocidad_y, saltando = salto(velocidad_y, saltando)
+                if event.key == pygame.K_SPACE:
+                    velocidad_y, saltando = salto(velocidad_y, saltando )
+                
+                
+
+  
+    velocidad_y += gravedad
+    dinosaurio.rect.y += velocidad_y
+
+    if dinosaurio.rect.y >= suelo_y:
+        dinosaurio.rect.y = suelo_y
+        velocidad_y = 0
+        saltando = False
+
+
+    for cactus in cactuses:
+        cactus.rect.x -= 7
+        if cactus.rect.right <0:
+            x_max = max(c.rect.x for c in cactuses)
+            cactus.rect.x = x_max + GAP + randint(0, VARIACION)
+        if dinosaurio.rect.colliderect(cactus.rect):
+            game_over = True
+
+
+    for bird in birds:
+        bird.rect.x -= 7
+        if bird.rect.right <0:
+            x_max = max(b.rect.x for b in birds)
+            bird.rect.x = x_max + GAP + randint(0, VARIACION)             
+        if dinosaurio.rect.colliderect(bird.rect):
+            game_over = True
+        
+   # mw.blit(fondo, (0,0))
+    mw.fill(blanco)
+    dinosaurio.draw()                                                                                         
+    for cactus in cactuses:
+        cactus.draw()
+    for bird in birds:
+        bird.draw()
+
+    texto = font.render(f'Puntaje: {puntaje}', True, (0,0,0))
+    mw.blit(texto, (650, 20))
+
+    pygame.display.update()
+    clock.tick(40)
